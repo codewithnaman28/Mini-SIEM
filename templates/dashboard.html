@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mini SIEM Dashboard</title>
+  <link rel="icon" href="/static/favicon.ico">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+</head>
+<body>
+  <main class="container">
+    <h1>Mini SIEM - Log Analyzer + IDS</h1>
+
+    <form method="post" class="panel">
+      <label for="logs">Paste logs (optional):</label>
+      <textarea id="logs" name="logs" rows="10" placeholder="Paste auth log lines here..."></textarea>
+
+      <label><input type="checkbox" name="enrich_geo" {% if enrich_geo %}checked{% endif %}/> GeoIP enrichment</label>
+      <label><input type="checkbox" name="export_elastic" /> Export alerts to Elasticsearch</label>
+
+      <button type="submit">Analyze</button>
+    </form>
+
+    <section class="stats">
+      <article class="card"><h3>Events</h3><p>{{ report.total_events }}</p></article>
+      <article class="card"><h3>Unique IPs</h3><p>{{ report.unique_ips }}</p></article>
+      <article class="card"><h3>Alerts</h3><p>{{ report.alerts|length }}</p></article>
+      <article class="card"><h3>Lines Processed</h3><p>{{ lines }}</p></article>
+    </section>
+
+    <section class="panel">
+      <h2>Alerts</h2>
+      {% if report.alerts %}
+      <ul>
+        {% for alert in report.alerts %}
+          <li><strong>[{{ alert.severity|upper }}]</strong> {{ alert.message }} (count={{ alert.count }})</li>
+        {% endfor %}
+      </ul>
+      {% else %}
+        <p>No alerts detected.</p>
+      {% endif %}
+    </section>
+
+    <section class="panel">
+      <h2>Top IP Activity</h2>
+      <table>
+        <thead>
+          <tr><th>IP</th><th>Count</th><th>Geo</th></tr>
+        </thead>
+        <tbody>
+        {% for ip in report.top_ips %}
+          <tr>
+            <td>{{ ip.ip }}</td>
+            <td>{{ ip.count }}</td>
+            <td>
+              {% if report.geoip.get(ip.ip) %}
+                {{ report.geoip[ip.ip].city or '-' }}, {{ report.geoip[ip.ip].country or '-' }}
+              {% else %}
+                -
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </section>
+  </main>
+</body>
+</html>
